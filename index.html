@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حلقة النقاش</title>
+<meta name="claude:search" content="نموذج أولي لتطبيق نقاش لطلاب الجامعة. يطرح الطالب سؤالاً في مادة، ويرد الآخرون، ويصوتون لأفضل إجابة.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14232f;--mute:#5b6b78;--main:#0f5e78;--on:#fff;--line:#d5dee5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a22;--card:#172530;--ink:#e8eff4;--mute:#9db0bd;--main:#63bcd8;--on:#08202a;--line:#2b3d4a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a22;--card:#172530;--ink:#e8eff4;--mute:#9db0bd;--main:#63bcd8;--on:#08202a;--line:#2b3d4a;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{color:var(--main);margin:0 0 8px}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+input,textarea{width:100%;box-sizing:border-box;margin-bottom:8px}
+button{cursor:pointer}
+button.p,button[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+article h2{font-size:1.1rem;margin:0}
+small{color:var(--mute);display:block;margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>حلقة النقاش</h1>
+<div id="app"></div>
+</main>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.0/firebase-';
+const {initializeApp}=await import(V+'app.js');
+const A=await import(V+'auth.js');
+const F=await import(V+'firestore.js');
+const app0=initializeApp({apiKey:"AIzaSyCBPRDOGoNvxce_1rn5CLr4J4_RNQEdrJA",authDomain:"halaqa-d0188.firebaseapp.com",projectId:"halaqa-d0188",storageBucket:"halaqa-d0188.firebasestorage.app",messagingSenderId:"75975415539",appId:"1:75975415539:web:8ead5a01c8f301c95a8986"});
+const auth=A.getAuth(app0),db=F.getFirestore(app0);
+const groups={'الحاسوب':'علوم الحاسوب,تقنية المعلومات,نظم المعلومات,هندسة البرمجيات,الذكاء الاصطناعي,علم البيانات,الأمن السيبراني,الشبكات,هندسة الحاسوب','الطب':'التشريح,وظائف الأعضاء,الكيمياء الحيوية,علم الأمراض,الأدوية,الأحياء الدقيقة,الباطنية,الجراحة,الأطفال,النساء والتوليد,طب المجتمع,الطب النفسي,العيون,الأنف والأذن والحنجرة,الجلدية,العظام,التخدير,الأشعة,طب الطوارئ,طب الأسرة,الطب الشرعي','العلوم الصحية':'طب الأسنان,الصيدلة,التمريض,المختبرات الطبية,القبالة,الصحة العامة,العلاج الطبيعي,التغذية,الطب البيطري','الهندسة':'المدنية,المعمارية,الكهربائية,الميكانيكية,الإلكترونيات والاتصالات,الكيميائية,البترول,الزراعية,الطبية الحيوية,الصناعية,التعدين','العلوم':'الرياضيات,الإحصاء,الفيزياء,الكيمياء,الأحياء,الجيولوجيا,البيئة','الإدارة والاقتصاد':'الاقتصاد,إدارة الأعمال,المحاسبة,التمويل والمصارف,التسويق','الإنسانيات والقانون':'القانون,العلوم السياسية,التربية,اللغة العربية,اللغة الإنجليزية,اللغة الفرنسية,التاريخ,الجغرافيا,الإعلام,علم النفس,علم الاجتماع,الدراسات الإسلامية','أخرى':'الزراعة,الإنتاج الحيواني,الغابات,تخصص آخر'};
+const subjects=[];for(const g in groups)groups[g].split(',').forEach(x=>subjects.push(g+': '+x));
+const app=document.getElementById('app');
+let stop=null,filter='',isNew=true,busy=false;
+function el(tag,text,props){const e=document.createElement(tag);if(text)e.textContent=text;return Object.assign(e,props||{})}
+function fail(e){alert('حدث خطأ: '+(e.code||e.message))}
+function clear(){if(stop)stop();stop=null;app.replaceChildren()}
+function login(){
+ clear();
+ const name=el('input','',{placeholder:'الاسم'}),mail=el('input','',{type:'email',placeholder:'الإيميل'}),pass=el('input','',{type:'password',placeholder:'كلمة السر (6 أحرف على الأقل)'});
+ const go=el('button',isNew?'إنشاء الحساب':'دخول',{className:'p',async onclick(){
+  const n=name.value.trim();if(isNew&&!n)return name.focus();
+  try{
+   if(isNew){busy=true;const c=await A.createUserWithEmailAndPassword(auth,mail.value.trim(),pass.value);await A.updateProfile(c.user,{displayName:n});busy=false;home()}
+   else await A.signInWithEmailAndPassword(auth,mail.value.trim(),pass.value);
+  }catch(e){busy=false;fail(e)}}});
+ const row=el('div','',{className:'row'});
+ row.append(go,el('button',isNew?'عندي حساب':'حساب جديد',{onclick(){isNew=!isNew;login()}}));
+ app.append(...(isNew?[name]:[]),mail,pass,row);
+}
+const me=()=>({by:auth.currentUser.displayName||'طالب',uid:auth.currentUser.uid,at:F.serverTimestamp()});
+function home(){
+ clear();
+ const pick=el('select','',{ariaLabel:'التخصص',onchange(){filter=pick.value;home()}});
+ pick.append(el('option','كل التخصصات',{value:''}));subjects.forEach(s=>pick.append(el('option',s)));pick.value=filter;
+ const input=el('input','',{placeholder:'اختر التخصص ثم اكتب سؤالك',maxLength:2000}),list=el('div');
+ const row=el('div','',{className:'row'});
+ row.append(pick,el('button','انشر السؤال',{className:'p',onclick(){
+  const t=input.value.trim();if(!filter)return pick.focus();if(!t)return input.focus();
+  F.addDoc(F.collection(db,'questions'),{s:filter,t,...me()}).catch(fail);input.value=''}}));
+ app.append(el('button','تسجيل الخروج',{onclick(){A.signOut(auth)}}),input,row,list);
+ stop=F.onSnapshot(F.query(F.collection(db,'questions'),F.orderBy('at','desc'),F.limit(100)),snap=>{
+  list.replaceChildren();
+  snap.forEach(d=>{const q=d.data();if(filter&&q.s!==filter)return;const c=el('article');c.append(el('h2',q.t),el('small',q.s+'، '+q.by),el('button','افتح النقاش',{onclick(){detail(d.id,q)}}));list.append(c)});
+ },fail);
+}
+function detail(id,q){
+ clear();
+ const col=F.collection(db,'questions',id,'answers'),list=el('div'),box=el('textarea','',{rows:3,placeholder:'اكتب ردك',maxLength:2000});
+ app.append(el('button','رجوع',{onclick:home}),el('h2',q.t),el('small',q.s+'، '+q.by),list,box,el('button','أرسل الرد',{className:'p',onclick(){
+  const t=box.value.trim();if(!t)return box.focus();F.addDoc(col,{t,voters:[],...me()}).catch(fail);box.value=''}}));
+ stop=F.onSnapshot(col,snap=>{
+  list.replaceChildren();
+  snap.docs.sort((a,b)=>b.data().voters.length-a.data().voters.length).forEach(d=>{const a=d.data(),c=el('article');
+   c.append(el('small',a.by),el('p',a.t),el('button','إجابة مفيدة ▲ '+a.voters.length,{disabled:a.voters.includes(auth.currentUser.uid),onclick(){F.updateDoc(d.ref,{voters:F.arrayUnion(auth.currentUser.uid)}).catch(fail)}}));list.append(c)});
+ },fail);
+}
+A.onAuthStateChanged(auth,u=>{if(busy)return;u?home():login()});
+</script>
+</body>
+</html>
